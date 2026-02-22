@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SafeSphere</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h1>🛑 SafeSphere</h1>
+<p>Click Start and speak. Say words like "help" or "danger".</p>
+
+<button onclick="startListening()">🎙 Start Listening</button>
+
+<h3 id="speechOutput"></h3>
+<div id="result"></div>
+
+<script>
+let recognition;
+
+function startListening() {
+    recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const speechText = event.results[0][0].transcript;
+        document.getElementById("speechOutput").innerText = "You said: " + speechText;
+
+        sendToServer(speechText);
+    };
+}
+
+function sendToServer(text) {
+    navigator.geolocation.getCurrentPosition(function(position) {
+
+        fetch("/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                text: text,
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("result").innerHTML = `
+                <h2>${data.status}</h2>
+                <p>${data.message}</p>
+                ${data.location ? "<p><b>Location:</b> " + data.location + "</p>" : ""}
+                ${data.time ? "<p><b>Time:</b> " + data.time + "</p>" : ""}
+            `;
+        });
+
+    });
+}
+</script>
+
+</body>
+</html>
